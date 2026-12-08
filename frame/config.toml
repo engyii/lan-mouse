@@ -1,0 +1,20 @@
+# lan-mouse config for the Steam Frame (installed to ~/.config/lan-mouse/config.toml
+# by scripts/deploy-frame.sh). The Frame only receives input.
+
+port = 4242
+
+# Virtual evdev device via /dev/uinput: works in the gamescope (VR) session
+# and in Plasma, with no portal and no permission prompt.
+emulation_backend = "uinput"
+
+# The Frame does not send input. gamescope offers no capture backend, and
+# "dummy" keeps Plasma from asking for InputCapture permission at start-up.
+# To get the pointer back to the laptop, use the release bind on the laptop
+# keyboard (default: Ctrl+Shift+Meta+Alt).
+capture_backend = "dummy"
+
+# DTLS client certificates allowed to connect (fingerprint = description).
+# The laptop connects as a client and must be listed here; the laptop does
+# not verify the Frame's certificate in v0.11.0.
+[authorized_fingerprints]
+"<laptop-fingerprint>" = "laptop"

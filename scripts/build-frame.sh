@@ -15,7 +15,7 @@ repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 image="${IMAGE:-lan-mouse-frame-build}"
 rust_version="${RUST_VERSION:-1.100.1}"
 target=aarch64-unknown-linux-gnu
-features="${FEATURES:-layer_shell_capture,x11_capture,libei_capture,wlroots_emulation,libei_emulation,rdp_emulation,x11_emulation}"
+features="${FEATURES:-layer_shell_capture,x11_capture,libei_capture,wlroots_emulation,libei_emulation,rdp_emulation,x11_emulation,uinput_emulation}"
 
 docker build --build-arg "RUST_VERSION=$rust_version" -t "$image" "$repo/scripts/frame"
 
@@ -33,6 +33,10 @@ docker run --rm \
     cargo build --locked --release --target $target \
       --no-default-features --features '$features'
     install -m 0755 target/frame/$target/release/lan-mouse dist/frame/lan-mouse
+    # smoke test for the uinput backend (not needed at runtime)
+    cargo build --locked --release --target $target \
+      -p input-emulation --features uinput --example uinput_smoke
+    install -m 0755 target/frame/$target/release/examples/uinput_smoke dist/frame/uinput_smoke
     file dist/frame/lan-mouse
     echo '--- highest GLIBC version required:'
     aarch64-linux-gnu-objdump -T dist/frame/lan-mouse | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1

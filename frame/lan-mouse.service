@@ -1,0 +1,18 @@
+# lan-mouse receiver on the Steam Frame (installed to
+# ~/.config/systemd/user/lan-mouse.service by scripts/deploy-frame.sh).
+# Starts with the graphical session (gamescope VR session or Plasma).
+[Unit]
+Description=Lan Mouse (receiver, uinput emulation)
+Documentation=https://github.com/feschber/lan-mouse
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/lan-mouse daemon
+Restart=on-failure
+RestartSec=3
+Environment=LAN_MOUSE_LOG_LEVEL=info
+
+[Install]
+WantedBy=graphical-session.target
