@@ -12,3 +12,6 @@ extfile.conf
 # flatpak files
 .flatpak-builder
 repo
+
+# cross builds (scripts/build-frame.sh)
+dist/
