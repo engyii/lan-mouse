@@ -11,10 +11,12 @@ Status (2026-12-08):
 - The Frame runs lan-mouse as a systemd user service. It listens on UDP 4242 and uses the uinput backend.
 - On the Frame, input injected by lan-mouse reaches the running gamescope (VR) session. Pointer motion,
   scroll and keys were measured on DISPLAY :0.
-- The laptop has a client entry for the Frame (id 1, position left). It has connected once
-  (`dtls client connected, ip: 192.0.2.40` in the Frame journal).
-- Not tested yet: the Plasma session, survival of a reboot, games on DISPLAY :1, and what is visible in
-  the headset. See "End-to-end results" and "Limits and unknowns".
+- The laptop has a client entry for the Frame (id 1, position left). Laptop to Frame works end to end:
+  pointer measured on the Frame, keyboard and the release bind confirmed by the user in a Chrome app.
+- The Steam UI itself does not react in the VR session (platform behaviour, see "Limits and unknowns").
+- There is no clipboard sharing (lan-mouse does not have it).
+- Not tested yet: the Plasma session, survival of a reboot, games on DISPLAY :1. See "End-to-end
+  results" and "Limits and unknowns".
 
 ## How the Frame is reached
 
@@ -166,10 +168,23 @@ capture backend in gamescope (see "Limits and unknowns"). There are two ways bac
    lan-mouse cli activate 1     # turn it back on later
    ```
 
-- Chezmoi drift: lan-mouse 0.11.0 rewrites its own config file on every activate and deactivate. It
-  drops comments and sets `activate_on_startup`. After that, `chezmoi diff` shows changes. Either
-  `chezmoi re-add ~/.config/lan-mouse/config.toml` when you want to keep the new state, or ignore the
-  diff. This is not fixed.
+3. Or use the DankBar widget (see below).
+
+### DankBar widget
+
+The `lanMouse` plugin (`~/.config/dms/plugins/lanMouse`, v1.2.0, chezmoi-managed) shows one mouse icon
+in the bar: highlighted when at least one client is active, grey when all are off, red when the service
+is down. Left-click opens a menu with one row and one switch per client (karr, frame). Right-click
+restarts `lan-mouse.service`.
+
+### Chezmoi drift
+
+lan-mouse 0.11.0 rewrites its own config file on every activate and deactivate. It drops comments and
+writes `activate_on_startup = true` for an active client. The chezmoi source is therefore stored in the
+form lan-mouse writes, with no comments and both clients off at login. `chezmoi diff
+~/.config/lan-mouse/config.toml` is empty while both clients are off and shows the
+`activate_on_startup = true` line while one is on. Do not `chezmoi re-add` the file while a client is
+on, or that client becomes active at every login.
 
 ## Fingerprints (lan-mouse 0.11.0)
 
@@ -218,8 +233,19 @@ capture backend in gamescope (see "Limits and unknowns"). There are two ways bac
   `/home/steamos`, so it is expected to survive an update. Not yet observed.
 - **Issue #262 (ICMP / port-unreachable behaviour)** was a problem with Windows peers. It has not been
   seen here.
-- Keys: lan-mouse sends evdev key codes and the Frame applies its own keyboard layout. Only Shift has
-  been tested.
+- Keys: lan-mouse sends evdev key codes and the Frame applies its own keyboard layout. Shift was
+  measured; typing in a Chrome app was confirmed by the user. The layout applied is the Frame's, not the
+  laptop's.
+- **No clipboard sharing.** lan-mouse 0.11.0 carries pointer and keyboard events only (the upstream
+  README lists clipboard support as not done). Ctrl+C / Ctrl+V are forwarded as keys, so copy and paste
+  works between apps on the Frame, not between the laptop and the Frame.
+- **Returning over the edge** was not implemented. In 0.11.0 the Frame would have to send one
+  `Leave` message when its pointer is pushed past the edge facing the laptop. Estimate: an opt-in X11
+  capture backend on `:0` (XI_RawMotion plus XQueryPointer, about 80 px of outward push to trigger),
+  roughly 200 to 250 lines plus about 30 of wiring and a new `libXi.so.6` dependency. Games on `:1`
+  would not be covered.
+- **No Tailscale on the Frame.** It is reachable on the home LAN only.
+- **No `frame` entry in `~/.ssh/config`.** Scripts use `steamos@frame` and fall back to the IP.
 
 ## Troubleshooting
 
@@ -246,6 +272,9 @@ capture backend in gamescope (see "Limits and unknowns"). There are two ways bac
 
 ## End-to-end results
 
-- Laptop real capture: **works for pointer motion** (2026-12-08 12:50, gamescope session). The user pushed the mouse past the laptop's left edge. Laptop log: `client (1) connected @ 192.0.2.33:4242`. Frame log: `dtls client connected, ip: 192.0.2.40:49673`. Frame pointer on `DISPLAY=:0`, sampled every 2 s: (1234,1063) before, then (1177,560), (0,10), (35,686), (0,686), (1506,1079), (1430,1013). Keyboard and clicks from the laptop were not measured in that run (the 2 s samples cannot catch a key press); keyboard through the emulation path was measured separately (Shift, scroll). Games on `DISPLAY=:1`: TODO.
+- Laptop real capture: **works for pointer motion** (2026-12-08 12:50, gamescope session). The user pushed the mouse past the laptop's left edge. Laptop log: `client (1) connected @ 192.0.2.33:4242`. Frame log: `dtls client connected, ip: 192.0.2.40:49673`. Frame pointer on `DISPLAY=:0`, sampled every 2 s: (1234,1063) before, then (1177,560), (0,10), (35,686), (0,686), (1506,1079), (1430,1013). Keyboard and clicks from the laptop were not measured in that run (the 2 s samples cannot catch a key press); keyboard through the emulation path was measured separately (Shift, scroll).
+- User report after that run (2026-12-08): pointer and keyboard worked in a Chrome app on the Frame; the Steam UI itself did not react; the release bind brought the pointer back to the laptop.
+- Final binary (commit 2e18e45, deployed 13:03:45): the laptop connected again at 13:04:24 (`dtls client connected, ip: 192.0.2.40:41837`), and the Frame pointer on `:0` was at a new position afterwards. The user's release-bind confirmation came after this deploy.
+- Games on `DISPLAY=:1`: TODO
 - Plasma session: TODO
 - After reboot: TODO
