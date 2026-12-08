@@ -58,6 +58,8 @@ pub(crate) struct UinputEmulation {
     dev: File,
     /// accumulated hi-res scroll (vertical, horizontal) not yet sent as a full notch
     scroll_acc: [i32; 2],
+    /// sub-pixel motion (x, y) not yet sent; evdev REL_X/REL_Y are integers
+    motion_acc: [f64; 2],
 }
 
 fn ioctl_int(dev: &File, req: u64, arg: libc::c_int) -> io::Result<()> {
@@ -111,6 +113,7 @@ impl UinputEmulation {
         Ok(Self {
             dev,
             scroll_acc: [0, 0],
+            motion_acc: [0., 0.],
         })
     }
 
@@ -167,9 +170,21 @@ impl Emulation for UinputEmulation {
     async fn consume(&mut self, event: Event, _: EmulationHandle) -> Result<(), EmulationError> {
         match event {
             Event::Pointer(PointerEvent::Motion { dx, dy, .. }) => {
-                self.emit(EV_REL, REL_X, dx as i32)?;
-                self.emit(EV_REL, REL_Y, dy as i32)?;
-                self.syn()?;
+                // carry the fractional part over to the next event
+                self.motion_acc[0] += dx;
+                self.motion_acc[1] += dy;
+                let (x, y) = (self.motion_acc[0].trunc(), self.motion_acc[1].trunc());
+                self.motion_acc[0] -= x;
+                self.motion_acc[1] -= y;
+                if x != 0. {
+                    self.emit(EV_REL, REL_X, x as i32)?;
+                }
+                if y != 0. {
+                    self.emit(EV_REL, REL_Y, y as i32)?;
+                }
+                if x != 0. || y != 0. {
+                    self.syn()?;
+                }
             }
             Event::Pointer(PointerEvent::Button { button, state, .. }) => {
                 self.emit(EV_KEY, button as u16, (state != 0) as i32)?;

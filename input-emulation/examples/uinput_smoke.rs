@@ -1,5 +1,6 @@
 //! Smoke test for the uinput backend through `InputEmulation`, the same entry
-//! point lan-mouse's service uses: relative motion (+100,+50 in 10 steps),
+//! point lan-mouse's service uses: relative motion (+100,+50 in 10 steps, then
+//! +20,-10 in 40 sub-pixel steps; total +120,+40),
 //! one scroll notch down (discrete120) plus smooth scroll, and a Shift tap.
 //!
 //! cargo run -p input-emulation --features uinput --example uinput_smoke [settle_ms]
@@ -27,6 +28,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
     println!("sent motion +100,+50");
+
+    // sub-pixel motion (touchpads, slow movement): 40 x (+0.5, -0.25) = (+20, -10)
+    for _ in 0..40 {
+        let e = PointerEvent::Motion { time: 0, dx: 0.5, dy: -0.25 };
+        emu.consume(Event::Pointer(e), 0).await?;
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+    println!("sent fractional motion 40 x (+0.5,-0.25) = +20,-10");
 
     let e = PointerEvent::AxisDiscrete120 { axis: 0, value: 120 };
     emu.consume(Event::Pointer(e), 0).await?;
