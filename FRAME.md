@@ -225,8 +225,8 @@ on, or that client becomes active at every login.
     piece of work outside lan-mouse.
 - **Plasma session: untested.** uinput should work there (KWin reads it through libinput), and KWin may
   apply pointer acceleration to it.
-- **Reboot survival: untested.** The unit is enabled on a target that the session reaches at boot, so it
-  is expected to start.
+- **Reboot survival: observed on 2026-12-08** (see "End-to-end results"). The unit is enabled on a target that the session reaches at boot, so it
+  starts by itself.
 - **Games on DISPLAY :1, and what the VR dashboard shows: untested.** Input goes to gamescope's focused
   window. During the tests only `:0` had a window.
 - **SteamOS updates** replace the root filesystem and keep `/home`. The install lives entirely in
@@ -277,4 +277,4 @@ on, or that client becomes active at every login.
 - Final binary (commit 2e18e45, deployed 13:03:45): the laptop connected again at 13:04:24 (`dtls client connected, ip: 192.0.2.40:41837`), and the Frame pointer on `:0` was at a new position afterwards. The user's release-bind confirmation came after this deploy.
 - Games on `DISPLAY=:1`: TODO
 - Plasma session: TODO
-- After reboot: TODO
+- After reboot: **the service starts by itself** (2026-12-08). The Frame booted at 13:16:42 into the gamescope session; `lan-mouse.service` started at 13:16:57 and created the uinput device; `scripts/test-frame.sh` passed 8 of 8 afterwards. A crossing from the laptop after the reboot: TODO
