@@ -68,7 +68,9 @@ The change adds code only; the existing backends and the protocol are unchanged.
 
 - `input-emulation/src/uinput.rs`: new backend. It creates the virtual device "lan-mouse virtual input"
   and sends relative motion (keeping sub-pixel remainders), buttons, keys (evdev codes) and scroll
-  (hi-res plus notches).
+  (hi-res plus notches). It advertises keys 1..255 and mouse buttons only, so udev tags it both
+  `ID_INPUT_MOUSE` and `ID_INPUT_KEYBOARD`. With the extended key codes (0x160 and up) it was tagged
+  keyboard only.
 - `input-emulation/src/lib.rs`, `error.rs`, `build.rs`, `Cargo.toml`: wiring for the `Backend::Uinput`
   variant and the `uinput` feature (adds a `libc` dependency).
 - `src/config.rs`, `build.rs`, `Cargo.toml`, `Cargo.lock`: lan-mouse feature `uinput_emulation` and the
@@ -148,8 +150,22 @@ lan-mouse cli deactivate 1   # disable
 ```
 
 - The connection is made only when the pointer crosses the left edge of the laptop screen.
-- To get the pointer back, press the release bind on the laptop keyboard: **Ctrl+Shift+Super+Alt**. The
-  Frame cannot send the pointer back by itself (see "Limits and unknowns").
+
+### Getting the pointer back to the laptop
+
+Pushing the pointer back over the Frame's right edge does **not** return it, because the Frame has no
+capture backend in gamescope (see "Limits and unknowns"). There are two ways back:
+
+1. Press the release bind on the **laptop** keyboard: **left Ctrl + left Shift + left Super (Meta) +
+   left Alt**, all four held together. The laptop takes the pointer back at once, and client 1 stays
+   active, so the next crossing of the left edge goes to the Frame again.
+2. Or turn the client off from a laptop terminal:
+
+   ```fish
+   lan-mouse cli deactivate 1   # pointer stays on the laptop; crossing the left edge does nothing
+   lan-mouse cli activate 1     # turn it back on later
+   ```
+
 - Chezmoi drift: lan-mouse 0.11.0 rewrites its own config file on every activate and deactivate. It
   drops comments and sets `activate_on_startup`. After that, `chezmoi diff` shows changes. Either
   `chezmoi re-add ~/.config/lan-mouse/config.toml` when you want to keep the new state, or ignore the
@@ -177,6 +193,21 @@ lan-mouse cli deactivate 1   # disable
 
 - **Frame to laptop does not work in gamescope.** Gamescope has no InputCapture portal and no
   layer-shell, so the Frame cannot capture its own input. The Frame config uses `capture_backend = "dummy"`.
+  This also means pushing the pointer back over the edge does not return it to the laptop. Use the
+  release bind (see "Getting the pointer back to the laptop").
+- **The Steam UI itself does not react; apps such as the Chrome app do.** Measured on 2026-12-08:
+  - In this VR session, Steam draws its UI (`valve.steam.gamepadui.*`, keyboard, notifications) as
+    SteamVR overlays. Their X windows on `:0` belong to `steamwebhelper` and are not in gamescope's
+    focusable list: `GAMESCOPE_FOCUSABLE_WINDOWS = 67108867` is the Chromium window `0x4000003` only.
+  - gamescope delivers its seat's pointer and keyboard to its focused X window only. XInput2 shows every
+    injected Motion, Button and Key event with `child 0x4000003`. That holds for uinput and for gamescope's
+    EIS socket (`LIBEI_SOCKET`) alike, so switching backends would not help.
+  - The Steam overlays take input from SteamVR (controllers and laser pointer), not from X.
+  - A physical USB mouse or keyboard goes through the same gamescope seat, so it is expected to behave the
+    same way. That is expected, not tested.
+  - What could change it: use the Steam UI from the Plasma desktop session (untested), or drive the
+    SteamVR overlays directly. The latter needs an OpenVR driver or an overlay-input client: a large
+    piece of work outside lan-mouse.
 - **Plasma session: untested.** uinput should work there (KWin reads it through libinput), and KWin may
   apply pointer acceleration to it.
 - **Reboot survival: untested.** The unit is enabled on a target that the session reaches at boot, so it
@@ -202,6 +233,10 @@ lan-mouse cli deactivate 1   # disable
 - **uinput permission** (`/dev/uinput: Permission denied` in the log): check
   `ssh steamos@frame 'ls -l /dev/uinput; getfacl /dev/uinput; id'`. `steamos` must be in group `input`
   or have an ACL entry. Fixing that needs root, which this setup avoids.
+- **Pointer or keys do nothing in the Steam UI but work in an app**: expected in the VR session. See
+  "The Steam UI itself does not react" under "Limits and unknowns".
+- **Stuck on the Frame, cannot get back**: press left Ctrl+Shift+Super+Alt on the laptop, or run
+  `lan-mouse cli deactivate 1` on the laptop.
 - **Pointer does not move although the log shows `dtls client connected`**: run
   `scripts/test-frame.sh --interactive`. Check that the uinput device exists
   (`grep -A4 "lan-mouse virtual input" /proc/bus/input/devices` on the Frame).

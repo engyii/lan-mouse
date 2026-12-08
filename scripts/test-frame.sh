@@ -57,6 +57,10 @@ check "user unit lan-mouse.service enabled" remote 'systemctl --user is-enabled 
 check "UDP 4242 listening" remote 'ss -Hulpn "sport = :4242" | grep -q lan-mouse && echo "lan-mouse on :4242"'
 check "uinput device \"lan-mouse virtual input\" present" \
   remote 'grep -A4 "N: Name=\"lan-mouse virtual input\"" /proc/bus/input/devices | grep -o "event[0-9]*"'
+check "uinput device tagged as mouse and keyboard by udev" \
+  remote 'ev=$(grep -A4 "N: Name=\"lan-mouse virtual input\"" /proc/bus/input/devices | grep -o "event[0-9]*" | head -1)
+          p=$(udevadm info -q property "/dev/input/$ev")
+          grep -q "^ID_INPUT_MOUSE=1" <<<"$p" && grep -q "^ID_INPUT_KEYBOARD=1" <<<"$p" && echo "ID_INPUT_MOUSE=1 ID_INPUT_KEYBOARD=1"'
 
 if command -v lan-mouse >/dev/null 2>&1; then
   if entry="$(lan-mouse cli list 2>&1 | grep -E '192\.168\.1\.33|frame')"; then

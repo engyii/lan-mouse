@@ -37,10 +37,12 @@ const NOTCH_120: i32 = 120;
 /// wayland smooth-scroll units per wheel notch (libinput reports 15)
 const AXIS_UNITS_PER_NOTCH: f64 = 15.;
 
-/// key codes advertised by the device: keyboard keys, mouse buttons and
-/// extended keys; joystick, gamepad and digitizer ranges are left out so
-/// udev does not classify the device as a joystick or tablet.
-const KEY_RANGES: [(u16, u16); 3] = [(1, 0xff), (0x110, 0x117), (0x160, 0x2bf)];
+/// key codes advertised by the device: keyboard keys (KEY_ESC..KEY_MICMUTE)
+/// and mouse buttons (BTN_LEFT..BTN_TASK). Extended keys (0x160 and up) are
+/// left out: with them advertised, udev's input_id no longer tags the device
+/// ID_INPUT_MOUSE (only ID_INPUT_KEYBOARD), measured on SteamOS 0.5.9.
+/// Joystick, gamepad and digitizer ranges are left out for the same reason.
+const KEY_RANGES: [(u16, u16); 2] = [(1, 0xff), (0x110, 0x117)];
 
 const fn ioc(dir: u64, nr: u64, size: u64) -> u64 {
     (dir << 30) | (size << 16) | ((b'U' as u64) << 8) | nr
