@@ -211,6 +211,6 @@ lan-mouse cli deactivate 1   # disable
 
 ## End-to-end results
 
-- Laptop real capture: TODO
+- Laptop real capture: **works for pointer motion** (2026-12-08 12:50, gamescope session). The user pushed the mouse past the laptop's left edge. Laptop log: `client (1) connected @ 192.0.2.33:4242`. Frame log: `dtls client connected, ip: 192.0.2.40:49673`. Frame pointer on `DISPLAY=:0`, sampled every 2 s: (1234,1063) before, then (1177,560), (0,10), (35,686), (0,686), (1506,1079), (1430,1013). Keyboard and clicks from the laptop were not measured in that run (the 2 s samples cannot catch a key press); keyboard through the emulation path was measured separately (Shift, scroll). Games on `DISPLAY=:1`: TODO.
 - Plasma session: TODO
 - After reboot: TODO
